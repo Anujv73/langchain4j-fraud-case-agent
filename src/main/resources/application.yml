@@ -25,6 +25,10 @@ spring:
         transcription: none
     openai:
       api-key: ${OPENAI_API_KEY:}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:gpt-4o-mini}
+          temperature: 0.0
     # NOTE: no model is configured by default. To enable LLM mode set:
     #   spring.ai.model.chat=openai and the OPENAI_API_KEY env var.
     # Without them the application still runs; LLM mode falls back safely
@@ -54,3 +58,9 @@ capstone:
     allow-customer-contact: false
   knowledge:
     directory: classpath:knowledge/
+  langchain4j:
+    # Empty by default: tests and offline execution never require a secret.
+    api-key: ${OPENAI_API_KEY:}
+    model-name: ${OPENAI_MODEL:gpt-4o-mini}
+    timeout-seconds: 30
+    max-retries: 1

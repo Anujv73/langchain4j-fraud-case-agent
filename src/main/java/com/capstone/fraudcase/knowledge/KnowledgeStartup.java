@@ -13,14 +13,19 @@ public class KnowledgeStartup implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(KnowledgeStartup.class);
 
     private final PolicyKnowledgeService knowledgeService;
+    private final LangChain4jPolicyKnowledgeService langChain4jKnowledgeService;
 
-    public KnowledgeStartup(PolicyKnowledgeService knowledgeService) {
+    public KnowledgeStartup(PolicyKnowledgeService knowledgeService,
+                            LangChain4jPolicyKnowledgeService langChain4jKnowledgeService) {
         this.knowledgeService = knowledgeService;
+        this.langChain4jKnowledgeService = langChain4jKnowledgeService;
     }
 
     @Override
     public void run(ApplicationArguments args) {
         var documents = knowledgeService.ingest();
-        log.info("Policy knowledge ready: {} documents ingested", documents.size());
+        var langChain4jDocuments = langChain4jKnowledgeService.ingest();
+        log.info("Policy knowledge ready: {} documents ingested ({} in LangChain4j embedding store)",
+                documents.size(), langChain4jDocuments.size());
     }
 }

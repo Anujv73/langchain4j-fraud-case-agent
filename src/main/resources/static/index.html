@@ -118,11 +118,11 @@ TXN-802, 89.00, MRC-STREAM-14</textarea>
     <div class="panel">
       <h2>2 · Run analysis</h2>
       <div class="row">
-        <select id="mode" style="width:120px"><option value="rules">rules</option><option value="llm">llm</option></select>
+        <select id="mode" style="width:132px"><option value="rules">rules</option><option value="llm">llm</option><option value="langchain4j">langchain4j</option></select>
         <button onclick="analyze()">Analyze</button>
         <button class="ghost small" onclick="refresh()">Refresh view</button>
       </div>
-      <p class="muted">llm mode falls back safely to manual review when no live model is configured (demonstrates T09/T07).</p>
+      <p class="muted">llm/langchain4j modes fall back safely to manual review when no live model is configured (demonstrates T09/T07).</p>
     </div>
 
     <div class="panel">

@@ -1,5 +1,5 @@
 package com.capstone.fraudcase.domain.enums;
 
 public enum ProcessingMode {
-    LLM, RULES
+    LLM, RULES, LANGCHAIN4J
 }

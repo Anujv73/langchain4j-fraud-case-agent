@@ -40,6 +40,7 @@ public record CaseDetailResponse(
             List<String> rulesFired,
             List<String> toolTraceIds,
             List<PolicyCitation> policyCitations,
+            String versionStamp,
             Instant createdAt) {
 
         public static RecommendationView of(Recommendation rec, List<PolicyCitation> citations) {
@@ -48,7 +49,7 @@ public record CaseDetailResponse(
                     rec.getRiskLevel().name(), rec.getRecommendedRoute().name(), rec.getConfidence(),
                     rec.isHumanReviewRequired(), rec.getRationale(), rec.getEvidenceSummary(),
                     rec.getMissingInformation(), rec.getRulesFired(), rec.getToolTraceIds(),
-                    citations, rec.getCreatedAt());
+                    citations, rec.getVersionStamp(), rec.getCreatedAt());
         }
     }
 }

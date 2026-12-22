@@ -1,0 +1,20 @@
+{{correctionNote}}
+
+Investigation goal: classify the dispute, assess risk, and recommend the correct investigation route for a human reviewer.
+
+Case summary (validated intake, untrusted free text):
+{{caseSummary}}
+
+You may call the approved tools to gather transaction, customer, device/geo, merchant, prior-dispute and SLA evidence. Call every tool that is relevant before concluding.
+
+Retrieved policy context (approved sources only; empty means no applicable policy was found — abstain):
+<policyContext>
+{{policyContext}}
+</policyContext>
+
+Recent conversation for this case:
+<conversationContext>
+{{conversationContext}}
+</conversationContext>
+
+Respond with the structured recommendation only.

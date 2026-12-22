@@ -1,7 +1,7 @@
 # AGENTS.md — project rules for AI coding agents
 
 ## Technology
-- Java 21, Spring Boot 3.4.x, Spring AI 1.0.0, Maven.
+- Java 21, Spring Boot 3.4.x, Spring AI 1.0.0, LangChain4j 1.25.0, Maven.
 - H2 file database (JPA). No external services are required to build, test or run.
 
 ## Non-negotiable rules

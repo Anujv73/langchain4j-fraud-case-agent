@@ -296,4 +296,25 @@ class ScenarioSuiteTest {
         assertNotNull(response);
         assertEquals("VALIDATION_FAILED", response.get("error").asText());
     }
+
+    // ---------- optional LangChain4j mode ----------
+
+    @Test
+    void langchain4jModeWithoutModel_safeSchemaValidatedFallback() {
+        JsonNode detail = analyze(fraudCaseId(), "langchain4j");
+        JsonNode rec = lastRec(detail);
+        assertEquals("LANGCHAIN4J", rec.get("mode").asText());
+        assertEquals("INSUFFICIENT_EVIDENCE", rec.get("classification").asText());
+        assertEquals("MANUAL_REVIEW", rec.get("recommendedRoute").asText());
+        assertTrue(rec.get("humanReviewRequired").asBoolean());
+        assertFalse(rec.get("rationale").asText().contains("Exception"),
+                "raw error details must not be exposed in the rationale");
+        assertEquals("langchain4j-prompt-v1", rec.get("versionStamp").asText());
+    }
+
+    @Test
+    void lc4jAliasSelectsLangChain4jProcessor() {
+        JsonNode rec = lastRec(analyze(fraudCaseId(), "lc4j"));
+        assertEquals("LANGCHAIN4J", rec.get("mode").asText());
+    }
 }

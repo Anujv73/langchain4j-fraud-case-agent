@@ -19,6 +19,7 @@ public class CapstoneProperties {
     private final Memory memory = new Memory();
     private final Safety safety = new Safety();
     private final Knowledge knowledge = new Knowledge();
+    private final LangChain4j langchain4j = new LangChain4j();
 
     public static class Retrieval {
         private int topK = 4;
@@ -98,6 +99,45 @@ public class CapstoneProperties {
         }
     }
 
+    public static class LangChain4j {
+        private String apiKey = "";
+        private String modelName = "gpt-4o-mini";
+        private int timeoutSeconds = 30;
+        private int maxRetries = 1;
+
+        public String getApiKey() {
+            return apiKey;
+        }
+
+        public void setApiKey(String apiKey) {
+            this.apiKey = apiKey;
+        }
+
+        public String getModelName() {
+            return modelName;
+        }
+
+        public void setModelName(String modelName) {
+            this.modelName = modelName;
+        }
+
+        public int getTimeoutSeconds() {
+            return timeoutSeconds;
+        }
+
+        public void setTimeoutSeconds(int timeoutSeconds) {
+            this.timeoutSeconds = timeoutSeconds;
+        }
+
+        public int getMaxRetries() {
+            return maxRetries;
+        }
+
+        public void setMaxRetries(int maxRetries) {
+            this.maxRetries = maxRetries;
+        }
+    }
+
     public String getProcessorMode() {
         return processorMode;
     }
@@ -132,5 +172,9 @@ public class CapstoneProperties {
 
     public Knowledge getKnowledge() {
         return knowledge;
+    }
+
+    public LangChain4j getLangchain4j() {
+        return langchain4j;
     }
 }

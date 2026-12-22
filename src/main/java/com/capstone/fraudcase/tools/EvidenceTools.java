@@ -235,9 +235,17 @@ public class EvidenceTools {
     @Tool(description = "Search approved policy documents for procedure guidance relevant to a query. Returns matching chunks with source, section, chunk id and similarity score.")
     public List<PolicyKnowledgeService.PolicyHit> retrievePolicyEvidence(
             @ToolParam(description = "Natural-language query describing the dispute situation") String query) {
+        return recordPolicyRetrieval(query, policyKnowledgeService.search(query));
+    }
+
+    /**
+     * Records a policy retrieval in the same trace/evidence format regardless of
+     * which framework-specific embedding store produced the hits.
+     */
+    public List<PolicyKnowledgeService.PolicyHit> recordPolicyRetrieval(
+            String query, List<PolicyKnowledgeService.PolicyHit> hits) {
         return traced("retrievePolicyEvidence", query,
                 () -> {
-                    List<PolicyKnowledgeService.PolicyHit> hits = policyKnowledgeService.search(query);
                     if (hits.isEmpty()) {
                         evidence(EvidenceType.POLICY, "no-policy-evidence",
                                 "No policy chunk above the similarity threshold for query: " + truncate(query, 120),

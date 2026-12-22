@@ -12,14 +12,15 @@
     </parent>
 
     <groupId>com.capstone</groupId>
-    <artifactId>fraud-case-agent</artifactId>
+    <artifactId>langchain4j-fraud-case-agent</artifactId>
     <version>1.0.0</version>
-    <name>Intelligent Payment Fraud Investigation &amp; Dispute Resolution Agent</name>
-    <description>BFS capstone: explainable agentic assistant for payment dispute triage</description>
+    <name>LangChain4j Payment Fraud Investigation &amp; Dispute Resolution Agent</name>
+    <description>Optional LangChain4j implementation of the BFS payment fraud and dispute capstone</description>
 
     <properties>
         <java.version>21</java.version>
         <spring-ai.version>1.0.0</spring-ai.version>
+        <langchain4j.version>1.25.0</langchain4j.version>
     </properties>
 
     <dependencyManagement>
@@ -28,6 +29,13 @@
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
                 <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>dev.langchain4j</groupId>
+                <artifactId>langchain4j-bom</artifactId>
+                <version>${langchain4j.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -69,6 +77,16 @@
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-vector-store</artifactId>
+        </dependency>
+
+        <!-- Optional LangChain4j implementation: AI Services, tools, memory and OpenAI ChatModel -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-open-ai</artifactId>
         </dependency>
 
         <dependency>

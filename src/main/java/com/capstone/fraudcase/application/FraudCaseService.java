@@ -9,6 +9,7 @@ import com.capstone.fraudcase.config.CapstoneProperties;
 import com.capstone.fraudcase.domain.*;
 import com.capstone.fraudcase.domain.enums.*;
 import com.capstone.fraudcase.knowledge.PolicyKnowledgeService;
+import com.capstone.fraudcase.langchain4j.LangChain4jFraudCaseAgent;
 import com.capstone.fraudcase.persistence.*;
 import com.capstone.fraudcase.tools.CaseToolContext;
 import com.capstone.fraudcase.tools.EvidenceTools;
@@ -48,6 +49,7 @@ public class FraudCaseService {
     private final RecommendationValidator validator;
     private final RulesFraudCaseAgent rulesAgent;
     private final SpringAiFraudCaseAgent llmAgent;
+    private final LangChain4jFraudCaseAgent langChain4jAgent;
     private final CapstoneProperties properties;
     private final ObjectProvider<ChatClient> chatClientProvider;
     private final ChatMemory chatMemory;
@@ -65,6 +67,7 @@ public class FraudCaseService {
                             RecommendationValidator validator,
                             RulesFraudCaseAgent rulesAgent,
                             SpringAiFraudCaseAgent llmAgent,
+                            LangChain4jFraudCaseAgent langChain4jAgent,
                             CapstoneProperties properties,
                             ObjectProvider<ChatClient> chatClientProvider,
                             ChatMemory chatMemory,
@@ -80,6 +83,7 @@ public class FraudCaseService {
         this.validator = validator;
         this.rulesAgent = rulesAgent;
         this.llmAgent = llmAgent;
+        this.langChain4jAgent = langChain4jAgent;
         this.properties = properties;
         this.chatClientProvider = chatClientProvider;
         this.chatMemory = chatMemory;
@@ -172,7 +176,11 @@ public class FraudCaseService {
                 .stream().map(ToolTrace::getTraceId).collect(Collectors.toSet());
 
         try {
-            FraudCaseProcessor processor = mode == ProcessingMode.RULES ? rulesAgent : llmAgent;
+            FraudCaseProcessor processor = switch (mode) {
+                case RULES -> rulesAgent;
+                case LLM -> llmAgent;
+                case LANGCHAIN4J -> langChain4jAgent;
+            };
             FraudCaseRecommendation output = processor.analyze(new FraudCaseContext(fraudCase));
 
             RecommendationValidator.ValidationResult validation = validator.validate(output);
@@ -215,9 +223,11 @@ public class FraudCaseService {
         rec.setEvidenceSummary(output.getEvidenceSummary());
         rec.setMissingInformation(output.getMissingInformation());
         rec.setRulesFired(output.getRulesFired());
-        rec.setVersionStamp(mode == ProcessingMode.RULES
-                ? "rules-v1/seed-" + properties.getTools().getDeterministicSeed()
-                : SpringAiFraudCaseAgent.PROMPT_VERSION);
+        rec.setVersionStamp(switch (mode) {
+            case RULES -> "rules-v1/seed-" + properties.getTools().getDeterministicSeed();
+            case LLM -> SpringAiFraudCaseAgent.PROMPT_VERSION;
+            case LANGCHAIN4J -> LangChain4jFraudCaseAgent.PROMPT_VERSION;
+        });
 
         // Tool trace ids come from actual persisted traces — never from model claims.
         List<String> newTraceIds = traceRepository.findByCaseIdOrderByCreatedAtAsc(fraudCase.getCaseId())
@@ -238,7 +248,13 @@ public class FraudCaseService {
 
     private ProcessingMode resolveMode(String modeOverride) {
         String mode = modeOverride != null ? modeOverride : properties.getProcessorMode();
-        return "llm".equalsIgnoreCase(mode) ? ProcessingMode.LLM : ProcessingMode.RULES;
+        if ("llm".equalsIgnoreCase(mode) || "spring-ai".equalsIgnoreCase(mode)) {
+            return ProcessingMode.LLM;
+        }
+        if ("langchain4j".equalsIgnoreCase(mode) || "lc4j".equalsIgnoreCase(mode)) {
+            return ProcessingMode.LANGCHAIN4J;
+        }
+        return ProcessingMode.RULES;
     }
 
     // ---- follow-up chat ------------------------------------------------------
@@ -252,6 +268,20 @@ public class FraudCaseService {
     public String chat(String caseId, String message) {
         requireCase(caseId);
         String lower = message.toLowerCase();
+        Optional<Recommendation> latest =
+                recommendationRepository.findFirstByCaseIdOrderByCreatedAtDesc(caseId);
+        boolean langChain4jPath = latest.map(r -> r.getMode() == ProcessingMode.LANGCHAIN4J)
+                .orElse("langchain4j".equalsIgnoreCase(properties.getProcessorMode())
+                        || "lc4j".equalsIgnoreCase(properties.getProcessorMode()));
+        if (langChain4jPath) {
+            try {
+                return langChain4jAgent.chat(caseId, contextualChatMessage(caseId, message, latest));
+            } catch (Exception e) {
+                log.info("LangChain4j chat unavailable for case {} — using deterministic reply", caseId);
+                return offlineReply(caseId, message, lower);
+            }
+        }
+
         ChatClient chatClient = chatClientProvider.getIfAvailable();
         if (chatClient == null) {
             return offlineReply(caseId, message, lower);
@@ -261,8 +291,6 @@ public class FraudCaseService {
             String evidenceDigest = evidence.stream()
                     .map(e -> "- [%s/%s] %s: %s".formatted(e.getType(), e.getSeverity(), e.getName(), e.getValue()))
                     .collect(Collectors.joining("\n"));
-            Optional<Recommendation> latest =
-                    recommendationRepository.findFirstByCaseIdOrderByCreatedAtDesc(caseId);
             String recommendationDigest = latest.map(r ->
                     "classification=%s route=%s risk=%s rationale=%s".formatted(
                             r.getClassification(), r.getRecommendedRoute(), r.getRiskLevel(), r.getRationale()))
@@ -287,6 +315,26 @@ public class FraudCaseService {
             log.info("model unavailable for chat on case {} — using deterministic reply", caseId);
             return offlineReply(caseId, message, lower);
         }
+    }
+
+    private String contextualChatMessage(String caseId, String message, Optional<Recommendation> latest) {
+        List<EvidenceItem> evidence = evidenceRepository.findByCaseIdOrderByObservedAtAsc(caseId);
+        String evidenceDigest = evidence.stream()
+                .map(e -> "- [%s/%s] %s: %s".formatted(e.getType(), e.getSeverity(), e.getName(), e.getValue()))
+                .collect(Collectors.joining("\n"));
+        String recommendationDigest = latest.map(r ->
+                "classification=%s route=%s risk=%s rationale=%s".formatted(
+                        r.getClassification(), r.getRecommendedRoute(), r.getRiskLevel(), r.getRationale()))
+                .orElse("no recommendation yet");
+        return """
+                Persisted evidence:
+                %s
+
+                Latest recommendation: %s
+
+                Analyst question:
+                %s
+                """.formatted(evidenceDigest, recommendationDigest, message);
     }
 
     private String offlineReply(String caseId, String message, String lowerMessage) {
